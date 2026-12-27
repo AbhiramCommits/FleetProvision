@@ -162,7 +162,7 @@ planning. For a real deployment:
 ## Results
 
 All figures below come from `results/metrics.json` and `results/REPORT.md`,
-produced by `make bench` on this machine. Machine: macOS 27.0.1, Apple M3
+produced by `make bench` on my MacBook Air: macOS 27.0.1, Apple M3
 (aarch64), 16 GB RAM. Tools: `rustc 1.99.1`, Terraform 1.16.5, Packer 1.16.1,
 ansible-lint 26.10.1. Measurement timestamp: 2026-10-19T20:57:31Z.
 
@@ -257,7 +257,7 @@ binary, stolen operator JWTs before expiry, and a compromised CA host.
 
 * Packer images were **validated, not built** here: an actual build needs a
   Linux/KVM host and the Ubuntu/Fedora ISOs. `make iac-validate` is the
-  reproducible check in this environment.
+  check that runs without them.
 * Terraform was validated and planned offline; no AWS or libvirt apply was run
   (cost/hardware). `envs/dev` has a commented S3+DynamoDB backend and
   `backend.hcl.example`.
