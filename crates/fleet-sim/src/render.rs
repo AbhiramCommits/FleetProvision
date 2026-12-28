@@ -171,6 +171,8 @@ pub fn render(
             let dir = out_dir.join("cloud-init").join(&node.id);
             std::fs::create_dir_all(&dir)?;
             std::fs::write(dir.join("user-data"), &ci)?;
+            // cloud-init asks for this file and retries for a while without it.
+            std::fs::write(dir.join("vendor-data"), "")?;
             // A new instance id makes cloud-init run again after a new token.
             std::fs::write(
                 dir.join("meta-data"),

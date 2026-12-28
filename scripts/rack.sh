@@ -73,6 +73,11 @@ prepare
 sed -i '1i user root;' $ROOT/nginx.conf
 nginx -c $ROOT/nginx.conf
 
+last_enrolled() { # the last N results must all be enrollments
+  (($(grep -E '"action":"(enroll|policy_failure)"' $ROOT/state/audit.jsonl | tail -n "$1" | grep -c '"action":"enroll"') == $1)) && return
+  say "a node was not enrolled"
+  return 1
+}
 results() { grep -cE '"action":"(enroll|policy_failure)"' $ROOT/state/audit.jsonl || true; }
 wait_results() { # how many more results to wait for, seconds
   local want=$(($1 + BEFORE)) end=$((SECONDS + $2))
@@ -102,6 +107,12 @@ terraform -chdir=terraform/envs/onprem apply -auto-approve -input=false -no-colo
 say "first boot: nothing is approved yet, so every node must be quarantined"
 wait_results 3 300
 stop $NODES
+cp $ROOT/state/attestations/rack-a-node-1.json $ROOT/logs/evidence-first-boot.json
+
+# Ubuntu updates the firmware's list of revoked bootloaders during the first
+# boot, so PCR 7 has its lasting value from the second boot on.
+say "second boot: approve what node 1 measured"
+prepare; boot approve $NODES; wait_results 3 300; stop $NODES
 cp $ROOT/state/attestations/rack-a-node-1.json $ROOT/logs/evidence-node-1.json
 ctl attest approve --evidence $ROOT/state/attestations/rack-a-node-1.json \
   --policy $ROOT/policy.yaml --ca-bundle $ROOT/state/trust-bundle.pem
@@ -110,11 +121,11 @@ start_fleetd
 
 for round in 1 2 3; do
   say "one node alone, round $round"
-  prepare; boot alone 1; wait_results 1 240; stop 1
+  prepare; boot alone 1; wait_results 1 240; last_enrolled 1; stop 1
 done
 for round in 1 2 3; do
   say "three nodes at once, round $round"
-  prepare; boot together $NODES; wait_results 3 300; stop $NODES
+  prepare; boot together $NODES; wait_results 3 300; last_enrolled 3; stop $NODES
 done
 
 say "node 2 without Secure Boot keys, node 3 with another signed iPXE build"
@@ -141,7 +152,7 @@ echo "$(now) made-up rack-a-node-1" >>$ROOT/logs/boots.log
   --ca-bundle $ROOT/state/trust-bundle.pem --simulated-tpm 2>&1 | tee $ROOT/logs/made-up.log || true
 
 say "a last good boot, then the audit log"
-prepare; boot final 1 2; wait_results 2 300; stop $NODES
+prepare; boot final 1 2; wait_results 2 300; last_enrolled 2; stop $NODES
 ctl audit verify | tee $ROOT/logs/audit-verify.txt
 "$BIN/fleet-sim" e2e --nodes 1 --out $ROOT/sim-1
 "$BIN/fleet-sim" e2e --nodes 3 --out $ROOT/sim-3

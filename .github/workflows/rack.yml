@@ -22,6 +22,11 @@ jobs:
         with:
           path: packer/ubuntu/out
           key: ubuntu-image-${{ hashFiles('packer/ubuntu/**', 'ansible/**', 'provisioning/cloud-init/user-data', 'provisioning/systemd/**', 'crates/fleet-attest/**', 'crates/fleetd/src/agent.rs', 'crates/fleetd/src/bin/**') }}
+      - name: The signing key survives power cuts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq swtpm tpm2-tools >/dev/null
+          scripts/tpm-power-cuts.sh
       - name: Install QEMU and Packer
         if: steps.image.outputs.cache-hit != 'true'
         run: |

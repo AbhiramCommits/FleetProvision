@@ -29,8 +29,11 @@ impl TpmKey {
             dir: dir.into(),
             public: vec![],
         };
-        key.run("tpm2_createek -c ek.ctx -G ecc -u ek.pub")?;
-        key.run("tpm2_createak -C ek.ctx -c ak.ctx -G ecc -g sha256 -s ecdsa -u ak.pem -f pem")?;
+        // The TPM derives the same key on every boot. `noda` keeps it usable after
+        // power cuts, which a TPM counts as failed logins; the key has no password.
+        key.run(
+            "tpm2_createprimary -Q -C o -g sha256 -G ecc256:ecdsa-sha256:null -a fixedtpm|fixedparent|sensitivedataorigin|userwithauth|restricted|sign|noda -c ak.ctx -f pem -o ak.pem",
+        )?;
         let der = pem::parse(std::fs::read(dir.join("ak.pem"))?)
             .map_err(|e| AttestError::Key(e.to_string()))?
             .into_contents();
