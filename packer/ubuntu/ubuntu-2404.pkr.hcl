@@ -94,7 +94,7 @@ build {
     groups        = ["fleet_nodes"]
     use_proxy     = false
     user          = "ubuntu"
-    ansible_env_vars = ["ANSIBLE_HOST_KEY_CHECKING=False"]
+    ansible_env_vars = ["ANSIBLE_CONFIG=../../ansible/ansible.cfg"]
     extra_arguments = [
       "--extra-vars",
       "fleet_node_agent_source=/tmp/fleet-agent fleet_node_site=${var.fleet_site} fleet_node_trust_bundle=${var.fleet_trust_bundle} fleet_node_manage_services=false"
