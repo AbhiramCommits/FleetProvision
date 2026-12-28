@@ -100,9 +100,15 @@ already issued remain valid.
    ```
 
 2. Decide whether the cause is policy drift (legitimate firmware update) or
-   tampering. For a legitimate update, add the measured PCR value to
-   `policy/boot-integrity.yaml` only after reviewing the event log and firmware
-   provenance.
+   tampering. For a legitimate update, review the event log in
+   `$STATE/attestations/n17.json`, then add its measurements to the policy and
+   restart `fleetd`:
+
+   ```bash
+   ./target/debug/fleetctl --state-dir "$STATE" attest approve \
+     --evidence "$STATE/attestations/n17.json" --policy policy/tpm.yaml \
+     --ca-bundle "$STATE/trust-bundle.pem"
+   ```
 
 3. Re-image from the current golden image. Prefer a **new node identity** for a
    previously revoked node; the old identity cannot re-enroll.
@@ -135,11 +141,7 @@ already issued remain valid.
 
    The build writes `out/*.qcow2`, `out/*-manifest.json`, and a SHA-256 file.
 
-2. Test the image in the simulator or a canary rack first:
-
-   ```bash
-   make e2e
-   ```
+2. Test the image in the virtual rack (`.github/workflows/rack.yml`).
 
 3. Update the AMI in `terraform/envs/dev` (`node_ami`) or the qcow2 path in
    `terraform/envs/onprem` (`image_path`).

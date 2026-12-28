@@ -422,6 +422,19 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_boot_of_the_virtual_rack_replays_to_its_signed_quote() {
+        let sent: AttestationBlob =
+            serde_json::from_str(include_str!("../../../fixtures/tpm/rack-node-1.json")).unwrap();
+        let blob = measured(&sent).unwrap();
+        for (pcr, value) in replay_event_log(&blob.event_log, &POLICY_PCRS).unwrap() {
+            assert_eq!(blob.quote.pcr_values[&pcr.to_string()], hex::encode(value));
+        }
+        crate::quote::verify_quote_signature(&blob.ak_cert_pem, &blob.quote).unwrap();
+        assert!(blob.secure_boot.secure_boot && !blob.secure_boot.setup_mode);
+        assert_eq!(blob.secure_boot.dbx.len(), 372);
+    }
+
+    #[test]
     fn a_made_up_quote_is_refused_when_a_tpm_is_required() {
         let blob: AttestationBlob =
             serde_json::from_str(include_str!("../../../fixtures/ubuntu-good.json")).unwrap();
