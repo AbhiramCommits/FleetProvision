@@ -37,7 +37,7 @@ validate_terraform() {
   log "== terraform fmt -check -recursive =="
   run terraform fmt -check -recursive terraform
 
-  local modules=(terraform/modules/aws_vpc terraform/modules/aws_node terraform/modules/onprem_rack)
+  local modules=(terraform/modules/aws_vpc terraform/modules/aws_node terraform/modules/aws_control_plane terraform/modules/onprem_rack)
   local envs=(terraform/envs/dev terraform/envs/onprem)
   local validated=0
   local dir
@@ -63,7 +63,10 @@ aws_secret_key  = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
 node_ami        = "ami-0123456789abcdef0"
 node_count      = 2
 bastion_cidr    = "203.0.113.0/24"
-bootstrap_token = "offline-plan-token"
+bootstrap_tokens = {
+  aws-dev-node-01 = "offline-plan-token-1"
+  aws-dev-node-02 = "offline-plan-token-2"
+}
 trust_bundle    = "-----BEGIN CERTIFICATE-----\nOFFLINE-PLAN-ONLY\n-----END CERTIFICATE-----\n"
 EOF
 

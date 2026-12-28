@@ -17,3 +17,7 @@ output "node_instance_ids" {
 output "node_private_ips" {
   value = module.node[*].private_ip
 }
+
+output "control_plane_instance_id" {
+  value = one(module.control_plane[*].instance_id)
+}

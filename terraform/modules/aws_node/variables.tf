@@ -60,7 +60,7 @@ variable "trust_bundle" {
 }
 
 variable "distro" {
-  description = "Distribution simulated for attestation policy (ubuntu or fedora)."
+  description = "Distribution, which selects the allowed bootloader (ubuntu or fedora)."
   type        = string
   default     = "ubuntu"
 
@@ -68,6 +68,12 @@ variable "distro" {
     condition     = contains(["ubuntu", "fedora"], var.distro)
     error_message = "distro must be ubuntu or fedora."
   }
+}
+
+variable "simulated_tpm" {
+  description = "Send made-up measurements instead of using the instance's TPM."
+  type        = bool
+  default     = false
 }
 
 variable "ntp_server" {

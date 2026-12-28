@@ -59,6 +59,12 @@ variable "fleetd_port" {
   default     = 8443
 }
 
+variable "enroll_port" {
+  description = "Port where new nodes enroll with a token."
+  type        = number
+  default     = 8444
+}
+
 variable "tags" {
   description = "Additional tags applied to every resource."
   type        = map(string)
