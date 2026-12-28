@@ -74,7 +74,10 @@ jobs:
             swtpm swtpm-tools dnsmasq-base nginx-light moreutils xsltproc >/dev/null
           sudo systemctl stop nginx
           # Ubuntu's AppArmor rules leave out the shared image under each node's disk.
-          echo '/var/lib/libvirt/images/** rwk,' | sudo tee -a /etc/apparmor.d/local/abstractions/libvirt-qemu
+          grep include /etc/apparmor.d/abstractions/libvirt-qemu
+          for f in local/abstractions/libvirt-qemu abstractions/libvirt-qemu.d/rack; do
+            echo '/var/lib/libvirt/images/** rwk,' | sudo install -D -m 644 /dev/stdin /etc/apparmor.d/$f
+          done
           sudo systemctl restart libvirtd
           mkdir /tmp/ipxe && cd /tmp/ipxe
           curl -fsSLO https://github.com/ipxe/ipxe/releases/download/v2.0.0/ipxeboot.tar.gz
