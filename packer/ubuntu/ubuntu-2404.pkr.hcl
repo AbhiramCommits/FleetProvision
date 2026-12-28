@@ -97,6 +97,8 @@ build {
     ansible_env_vars = ["ANSIBLE_CONFIG=../../ansible/ansible.cfg"]
     extra_arguments = [
       "--extra-vars",
+      "ansible_user=ubuntu ansible_password=ubuntu",
+      "--extra-vars",
       "fleet_node_agent_source=/tmp/fleet-agent fleet_node_site=${var.fleet_site} fleet_node_trust_bundle=${var.fleet_trust_bundle} fleet_node_manage_services=false"
     ]
   }
