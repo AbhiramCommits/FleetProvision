@@ -102,6 +102,7 @@ wait_audit() { # action, how many
 
 say "upload the programs"
 stage=$(mktemp -d)
+chmod 755 "$stage"
 cp "$BIN"/{fleetd,fleetctl,fleet-sim} "$stage/"
 cp policy/tpm.yaml "$stage/policy.yaml"
 chmod 755 "$stage"/fleet*
@@ -128,21 +129,23 @@ wait $IMAGE_JOB || { cat "$OUT/image.log"; exit 1; }
 IMAGE=$(tail -1 out/aws/image)
 say "image $IMAGE after ${SECONDS} s"
 for try in $(seq 60); do
-  remote "systemctl is-active fleetd" 2>/dev/null && break
+  remote "systemctl is-active fleetd fleet-idp" 2>/dev/null && break
   [[ $try != 60 ]] || { say "fleetd did not start"; exit 1; }
   sleep 5
 done
 remote "cat /var/lib/fleetd/trust-bundle.pem" >"$OUT/trust-bundle.pem"
 
 say "first node: not approved yet, so it must be quarantined"
-variables 1 "$IMAGE" "$(new_token)"
+TOKEN=$(new_token)
+variables 1 "$IMAGE" "$TOKEN"
 tf apply >"$OUT/apply-first.log" 2>&1 || { tail -30 "$OUT/apply-first.log"; exit 1; }
 wait_audit policy_failure 1
 
 say "approve what it measured, replace the node"
 remote "$CTL attest approve --evidence /var/lib/fleetd/attestations/$NODE.json --policy /var/lib/fleetd/policy.yaml --ca-bundle /var/lib/fleetd/trust-bundle.pem
   systemctl restart fleetd; sleep 2; systemctl is-active fleetd"
-variables 1 "$IMAGE" "$(new_token)"
+TOKEN=$(new_token)
+variables 1 "$IMAGE" "$TOKEN"
 tf apply >"$OUT/apply-second.log" 2>&1 || { tail -30 "$OUT/apply-second.log"; exit 1; }
 wait_audit enroll 1
 

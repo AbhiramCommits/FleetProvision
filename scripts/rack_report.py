@@ -28,7 +28,7 @@ for line in lines("dnsmasq.log"):
         events.append((float(stamp), IP.get(match[1]), "dhcp"))
     elif match := re.search(r"sent \S+/(\S+\.efi) to (\S+)", text):
         if "shim" not in match[1]:
-            events.append((float(stamp), IP.get(match[2]), "ipxe_loaded"))
+            events.append((float(stamp), IP.get(match[2]), "ipxe_sent"))
 for line in lines("http.log"):
     stamp, ip, status, uri = line.split(" ", 3)
     stage = (

@@ -1,0 +1,42 @@
+{
+  "node": {
+    "type": "t3.small",
+    "launched": "2026-12-28T08:59:47+00:00",
+    "tpm": "v2.0",
+    "boot": "uefi"
+  },
+  "launch_to_enrolled_seconds": 36,
+  "measured": {
+    "firmware": "Amazon EC2 1.0",
+    "pcrs": {
+      "0": "737f767a12f54e70eecbc8684011323ae2fe2dd9f90785577969d7a2013e8c12",
+      "11": "0000000000000000000000000000000000000000000000000000000000000000",
+      "2": "3d458cfe55cc03ea1f443f1562beec8df51c75e14a9fcf9a7234a13f198e7969",
+      "4": "48760ba2390139faf636df37f8ed9fcb52b3ebf401592d31261b2f49ffb87c4d",
+      "7": "8f0253a021dfd42a5115e88929e2afbcb6397cda0f0cff19537650f6f8af52a1"
+    },
+    "event_log_entries": 118,
+    "secure_boot": true,
+    "setup_mode": false,
+    "dbx_entries": 1
+  },
+  "first_node": {
+    "outcome": "quarantined",
+    "reasons": [
+      "pcr_not_allowed: PCR0 value 737f767a12f54e70eecbc8684011323ae2fe2dd9f90785577969d7a2013e8c12 is not in the allowlist",
+      "pcr_not_allowed: PCR4 value 48760ba2390139faf636df37f8ed9fcb52b3ebf401592d31261b2f49ffb87c4d is not in the allowlist",
+      "pcr_not_allowed: PCR7 value 8f0253a021dfd42a5115e88929e2afbcb6397cda0f0cff19537650f6f8af52a1 is not in the allowlist",
+      "pcr_not_allowed: PCR11 value 0000000000000000000000000000000000000000000000000000000000000000 is not in the allowlist"
+    ]
+  },
+  "audit_verify": [
+    "audit log: results/aws-audit.jsonl",
+    "records:   8",
+    "last hash: 8a3a7df09940112f5a82e4fa4788e5f8bdc6b2437666ecd0984308fb93a2ea8a",
+    "result:    OK (hash chain intact)"
+  ],
+  "resources": {
+    "created": 29,
+    "destroyed": 29
+  }
+}

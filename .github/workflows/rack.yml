@@ -4,8 +4,6 @@ name: virtual rack
 # virtual TPMs, on a GitHub runner with KVM.
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/virtual-rack]
 
 concurrency:
   group: rack-${{ github.ref }}
