@@ -27,3 +27,15 @@ variable "image_path" {
   type        = string
   default     = "/var/lib/libvirt/images/fleet/fleet-node.qcow2"
 }
+
+variable "memory_mb" {
+  description = "Memory per node in MiB."
+  type        = number
+  default     = 4096
+}
+
+variable "vcpu" {
+  description = "vCPUs per node."
+  type        = number
+  default     = 4
+}

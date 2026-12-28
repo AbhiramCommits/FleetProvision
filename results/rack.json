@@ -1,0 +1,426 @@
+{
+  "power_on_to_enrolled_seconds": {
+    "one_node": {
+      "boots": 3,
+      "median": 24.6,
+      "min": 24.4,
+      "max": 25.1
+    },
+    "three_nodes_at_once": {
+      "boots": 9,
+      "median": 29.9,
+      "min": 28.5,
+      "max": 31.0
+    }
+  },
+  "simulator_same_machine": [
+    {
+      "nodes": 1,
+      "median_seconds": 0.069
+    },
+    {
+      "nodes": 3,
+      "median_seconds": 0.029
+    }
+  ],
+  "measured": {
+    "firmware": "Ubuntu distribution of EDK II 2024.02-2ubuntu0.10",
+    "pcrs": {
+      "0": "863f1067733a1264040fb71493bb0ebdcb55b563556b327681ee2b544c9634c8",
+      "11": "0000000000000000000000000000000000000000000000000000000000000000",
+      "2": "0cf5df18d43e3831b0ef74fcfa2ed4c96c77b305b40f3a4d4d9c2b1d37067af9",
+      "4": "383127d821f0e2cd20f639f2ce0ce96fcd0f164cfe99c4c0d2b03a111e710d8f",
+      "7": "e3d855c6043523f21b8ff0a6610a485cb8ec0d6bbb5ab3227218b817f18f32ad"
+    },
+    "event_log_entries": 50,
+    "dbx_entries": 372
+  },
+  "audit_verify": [
+    "audit log: /srv/rack/state/audit.jsonl",
+    "records:   80",
+    "last hash: da9e5550af4cd8f7564c56df8cc817ada9eeecf7073d413127102ec81680d457",
+    "result:    OK (hash chain intact)"
+  ],
+  "audit_records": 80,
+  "boots": [
+    {
+      "test": "terraform",
+      "node": "rack-a-node-1",
+      "outcome": "quarantined",
+      "seconds_after_start": {
+        "dhcp": 29.8,
+        "ipxe_sent": 30.1,
+        "ipxe_script": 34.6,
+        "kernel_and_initrd": 37.3,
+        "cloud_init": 50.3,
+        "token": 57.5,
+        "quarantined": 58.1
+      },
+      "reasons": [
+        "pcr_not_allowed: PCR0 value 863f1067733a1264040fb71493bb0ebdcb55b563556b327681ee2b544c9634c8 is not in the allowlist",
+        "pcr_not_allowed: PCR4 value 383127d821f0e2cd20f639f2ce0ce96fcd0f164cfe99c4c0d2b03a111e710d8f is not in the allowlist",
+        "pcr_not_allowed: PCR7 value 78c4f88ff07a70e071eb322d54ff1fbdd6fa07993a86f211978b37906da61a5a is not in the allowlist",
+        "pcr_not_allowed: PCR11 value 0000000000000000000000000000000000000000000000000000000000000000 is not in the allowlist"
+      ]
+    },
+    {
+      "test": "terraform",
+      "node": "rack-a-node-2",
+      "outcome": "quarantined",
+      "seconds_after_start": {
+        "dhcp": 29.6,
+        "ipxe_sent": 29.9,
+        "ipxe_script": 34.4,
+        "kernel_and_initrd": 37.2,
+        "cloud_init": 49.6,
+        "token": 55.6,
+        "quarantined": 56.5
+      },
+      "reasons": [
+        "pcr_not_allowed: PCR0 value 863f1067733a1264040fb71493bb0ebdcb55b563556b327681ee2b544c9634c8 is not in the allowlist",
+        "pcr_not_allowed: PCR4 value 383127d821f0e2cd20f639f2ce0ce96fcd0f164cfe99c4c0d2b03a111e710d8f is not in the allowlist",
+        "pcr_not_allowed: PCR7 value 78c4f88ff07a70e071eb322d54ff1fbdd6fa07993a86f211978b37906da61a5a is not in the allowlist",
+        "pcr_not_allowed: PCR11 value 0000000000000000000000000000000000000000000000000000000000000000 is not in the allowlist"
+      ]
+    },
+    {
+      "test": "terraform",
+      "node": "rack-a-node-3",
+      "outcome": "quarantined",
+      "seconds_after_start": {
+        "dhcp": 29.2,
+        "ipxe_sent": 29.5,
+        "ipxe_script": 34.0,
+        "kernel_and_initrd": 36.3,
+        "cloud_init": 49.1,
+        "token": 57.3,
+        "quarantined": 57.9
+      },
+      "reasons": [
+        "pcr_not_allowed: PCR0 value 863f1067733a1264040fb71493bb0ebdcb55b563556b327681ee2b544c9634c8 is not in the allowlist",
+        "pcr_not_allowed: PCR4 value 383127d821f0e2cd20f639f2ce0ce96fcd0f164cfe99c4c0d2b03a111e710d8f is not in the allowlist",
+        "pcr_not_allowed: PCR7 value 78c4f88ff07a70e071eb322d54ff1fbdd6fa07993a86f211978b37906da61a5a is not in the allowlist",
+        "pcr_not_allowed: PCR11 value 0000000000000000000000000000000000000000000000000000000000000000 is not in the allowlist"
+      ]
+    },
+    {
+      "test": "approve",
+      "node": "rack-a-node-1",
+      "outcome": "quarantined",
+      "seconds_after_start": {
+        "dhcp": 6.9,
+        "ipxe_sent": 7.2,
+        "ipxe_script": 11.6,
+        "kernel_and_initrd": 14.5,
+        "cloud_init": 26.6,
+        "token": 29.1,
+        "quarantined": 29.9
+      },
+      "reasons": [
+        "pcr_not_allowed: PCR0 value 863f1067733a1264040fb71493bb0ebdcb55b563556b327681ee2b544c9634c8 is not in the allowlist",
+        "pcr_not_allowed: PCR4 value 383127d821f0e2cd20f639f2ce0ce96fcd0f164cfe99c4c0d2b03a111e710d8f is not in the allowlist",
+        "pcr_not_allowed: PCR7 value e3d855c6043523f21b8ff0a6610a485cb8ec0d6bbb5ab3227218b817f18f32ad is not in the allowlist",
+        "pcr_not_allowed: PCR11 value 0000000000000000000000000000000000000000000000000000000000000000 is not in the allowlist"
+      ]
+    },
+    {
+      "test": "approve",
+      "node": "rack-a-node-2",
+      "outcome": "quarantined",
+      "seconds_after_start": {
+        "dhcp": 7.0,
+        "ipxe_sent": 7.3,
+        "ipxe_script": 11.7,
+        "kernel_and_initrd": 14.1,
+        "cloud_init": 26.5,
+        "token": 30.4,
+        "quarantined": 31.0
+      },
+      "reasons": [
+        "pcr_not_allowed: PCR0 value 863f1067733a1264040fb71493bb0ebdcb55b563556b327681ee2b544c9634c8 is not in the allowlist",
+        "pcr_not_allowed: PCR4 value 383127d821f0e2cd20f639f2ce0ce96fcd0f164cfe99c4c0d2b03a111e710d8f is not in the allowlist",
+        "pcr_not_allowed: PCR7 value e3d855c6043523f21b8ff0a6610a485cb8ec0d6bbb5ab3227218b817f18f32ad is not in the allowlist",
+        "pcr_not_allowed: PCR11 value 0000000000000000000000000000000000000000000000000000000000000000 is not in the allowlist"
+      ]
+    },
+    {
+      "test": "approve",
+      "node": "rack-a-node-3",
+      "outcome": "quarantined",
+      "seconds_after_start": {
+        "dhcp": 7.2,
+        "ipxe_sent": 7.5,
+        "ipxe_script": 11.9,
+        "kernel_and_initrd": 14.5,
+        "cloud_init": 26.2,
+        "token": 30.0,
+        "quarantined": 30.6
+      },
+      "reasons": [
+        "pcr_not_allowed: PCR0 value 863f1067733a1264040fb71493bb0ebdcb55b563556b327681ee2b544c9634c8 is not in the allowlist",
+        "pcr_not_allowed: PCR4 value 383127d821f0e2cd20f639f2ce0ce96fcd0f164cfe99c4c0d2b03a111e710d8f is not in the allowlist",
+        "pcr_not_allowed: PCR7 value e3d855c6043523f21b8ff0a6610a485cb8ec0d6bbb5ab3227218b817f18f32ad is not in the allowlist",
+        "pcr_not_allowed: PCR11 value 0000000000000000000000000000000000000000000000000000000000000000 is not in the allowlist"
+      ]
+    },
+    {
+      "test": "alone",
+      "node": "rack-a-node-1",
+      "outcome": "enrolled",
+      "seconds_after_start": {
+        "dhcp": 6.3,
+        "ipxe_sent": 6.5,
+        "ipxe_script": 10.9,
+        "kernel_and_initrd": 13.0,
+        "cloud_init": 22.1,
+        "token": 24.5,
+        "enrolled": 25.1
+      }
+    },
+    {
+      "test": "alone",
+      "node": "rack-a-node-1",
+      "outcome": "enrolled",
+      "seconds_after_start": {
+        "dhcp": 6.2,
+        "ipxe_sent": 6.5,
+        "ipxe_script": 10.9,
+        "kernel_and_initrd": 13.2,
+        "cloud_init": 22.0,
+        "token": 24.0,
+        "enrolled": 24.6
+      }
+    },
+    {
+      "test": "alone",
+      "node": "rack-a-node-1",
+      "outcome": "enrolled",
+      "seconds_after_start": {
+        "dhcp": 6.3,
+        "ipxe_sent": 6.6,
+        "ipxe_script": 11.0,
+        "kernel_and_initrd": 13.3,
+        "cloud_init": 21.7,
+        "token": 23.8,
+        "enrolled": 24.4
+      }
+    },
+    {
+      "test": "together",
+      "node": "rack-a-node-1",
+      "outcome": "enrolled",
+      "seconds_after_start": {
+        "dhcp": 7.1,
+        "ipxe_sent": 7.4,
+        "ipxe_script": 11.8,
+        "kernel_and_initrd": 14.3,
+        "cloud_init": 25.8,
+        "token": 28.8,
+        "enrolled": 29.6
+      }
+    },
+    {
+      "test": "together",
+      "node": "rack-a-node-2",
+      "outcome": "enrolled",
+      "seconds_after_start": {
+        "dhcp": 7.2,
+        "ipxe_sent": 7.5,
+        "ipxe_script": 11.9,
+        "kernel_and_initrd": 14.7,
+        "cloud_init": 26.5,
+        "token": 30.3,
+        "enrolled": 30.9
+      }
+    },
+    {
+      "test": "together",
+      "node": "rack-a-node-3",
+      "outcome": "enrolled",
+      "seconds_after_start": {
+        "dhcp": 7.1,
+        "ipxe_sent": 7.5,
+        "ipxe_script": 11.9,
+        "kernel_and_initrd": 14.6,
+        "cloud_init": 25.8,
+        "token": 29.3,
+        "enrolled": 29.9
+      }
+    },
+    {
+      "test": "together",
+      "node": "rack-a-node-1",
+      "outcome": "enrolled",
+      "seconds_after_start": {
+        "dhcp": 6.9,
+        "ipxe_sent": 7.2,
+        "ipxe_script": 11.7,
+        "kernel_and_initrd": 14.4,
+        "cloud_init": 25.4,
+        "token": 27.8,
+        "enrolled": 28.5
+      }
+    },
+    {
+      "test": "together",
+      "node": "rack-a-node-2",
+      "outcome": "enrolled",
+      "seconds_after_start": {
+        "dhcp": 7.2,
+        "ipxe_sent": 7.5,
+        "ipxe_script": 12.0,
+        "kernel_and_initrd": 14.5,
+        "cloud_init": 26.6,
+        "token": 30.4,
+        "enrolled": 31.0
+      }
+    },
+    {
+      "test": "together",
+      "node": "rack-a-node-3",
+      "outcome": "enrolled",
+      "seconds_after_start": {
+        "dhcp": 7.2,
+        "ipxe_sent": 7.6,
+        "ipxe_script": 12.0,
+        "kernel_and_initrd": 14.6,
+        "cloud_init": 25.5,
+        "token": 28.2,
+        "enrolled": 28.9
+      }
+    },
+    {
+      "test": "together",
+      "node": "rack-a-node-1",
+      "outcome": "enrolled",
+      "seconds_after_start": {
+        "dhcp": 7.1,
+        "ipxe_sent": 7.4,
+        "ipxe_script": 11.9,
+        "kernel_and_initrd": 14.7,
+        "cloud_init": 26.2,
+        "token": 29.3,
+        "enrolled": 30.0
+      }
+    },
+    {
+      "test": "together",
+      "node": "rack-a-node-2",
+      "outcome": "enrolled",
+      "seconds_after_start": {
+        "dhcp": 7.1,
+        "ipxe_sent": 7.4,
+        "ipxe_script": 11.9,
+        "kernel_and_initrd": 14.4,
+        "cloud_init": 26.2,
+        "token": 29.8,
+        "enrolled": 30.4
+      }
+    },
+    {
+      "test": "together",
+      "node": "rack-a-node-3",
+      "outcome": "enrolled",
+      "seconds_after_start": {
+        "dhcp": 7.2,
+        "ipxe_sent": 7.5,
+        "ipxe_script": 11.9,
+        "kernel_and_initrd": 14.4,
+        "cloud_init": 24.8,
+        "token": 28.3,
+        "enrolled": 28.9
+      }
+    },
+    {
+      "test": "secure-boot-off",
+      "node": "rack-a-node-2",
+      "outcome": "quarantined",
+      "seconds_after_start": {
+        "dhcp": 6.9,
+        "ipxe_sent": 7.2,
+        "ipxe_script": 11.6,
+        "kernel_and_initrd": 13.7,
+        "cloud_init": 22.0,
+        "token": 24.3,
+        "quarantined": 24.8
+      },
+      "reasons": [
+        "secure_boot_disabled: SecureBoot is disabled",
+        "setup_mode_enabled: SetupMode is enabled",
+        "secure_boot_keys_missing: PK or KEK is empty",
+        "secure boot is not provisioned",
+        "pcr_not_allowed: PCR4 value 6a1f8e4c3505ebc5cba87d4564f1d311f7ec799f47f320ead04e6ebd4d76b0ee is not in the allowlist",
+        "pcr_not_allowed: PCR7 value b926225ac488e9c50ef2fa815aa7104b385a06907093bfb1dc62eeb7abecddf1 is not in the allowlist"
+      ]
+    },
+    {
+      "test": "other-bootloader",
+      "node": "rack-a-node-3",
+      "outcome": "quarantined",
+      "seconds_after_start": {
+        "dhcp": 6.3,
+        "ipxe_sent": 6.6,
+        "ipxe_script": 10.6,
+        "kernel_and_initrd": 12.9,
+        "cloud_init": 21.5,
+        "token": 23.4,
+        "quarantined": 24.0
+      },
+      "reasons": [
+        "pcr_not_allowed: PCR4 value 3eb765b795ddfc4b955da9f18c05894ee6dc99396e4464cc43d82de5f05a858d is not in the allowlist"
+      ]
+    },
+    {
+      "test": "changed-ipxe",
+      "node": "rack-a-node-1",
+      "outcome": "no answer",
+      "seconds_after_start": {
+        "dhcp": 6.3,
+        "ipxe_sent": 6.6
+      }
+    },
+    {
+      "test": "made-up",
+      "node": "rack-a-node-1",
+      "outcome": "quarantined",
+      "seconds_after_start": {
+        "quarantined": 0.0
+      },
+      "reasons": [
+        "no_tpm_quote: the quote does not come from a TPM",
+        "pcr_not_allowed: PCR0 value 2b551df3c328846c2ee23676a98f99cea7ba18716d9195914ef4822b4ad28086 is not in the allowlist",
+        "pcr_not_allowed: PCR4 value 5a6a90db225b399d8be7aacd8cfbb2cef682ea176dd2c9695b2cd805d7ba46a7 is not in the allowlist",
+        "pcr_not_allowed: PCR7 value 3865aaf4bd21dda2bc410da38d798516e822372da61274f79893cd7fad17fb26 is not in the allowlist",
+        "pcr_not_allowed: PCR11 value 72375ce3a9bb503494a3d327efa3d3486b1af24452ffff51e501955cff80f8b9 is not in the allowlist"
+      ]
+    },
+    {
+      "test": "final",
+      "node": "rack-a-node-1",
+      "outcome": "enrolled",
+      "seconds_after_start": {
+        "dhcp": 6.4,
+        "ipxe_sent": 6.6,
+        "ipxe_script": 11.1,
+        "kernel_and_initrd": 13.4,
+        "cloud_init": 22.8,
+        "token": 25.5,
+        "enrolled": 26.2
+      }
+    },
+    {
+      "test": "final",
+      "node": "rack-a-node-2",
+      "outcome": "enrolled",
+      "seconds_after_start": {
+        "dhcp": 6.5,
+        "ipxe_sent": 6.8,
+        "ipxe_script": 11.2,
+        "kernel_and_initrd": 13.6,
+        "cloud_init": 23.4,
+        "token": 26.0,
+        "enrolled": 26.5
+      }
+    }
+  ]
+}

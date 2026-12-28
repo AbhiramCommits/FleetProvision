@@ -158,8 +158,18 @@ pub enum AttestCommand {
         fixture: PathBuf,
         #[arg(long, default_value = "policy/boot-integrity.yaml")]
         policy: PathBuf,
-        /// Trust bundle used to verify the simulated AK certificate chain.
+        /// Trust bundle used to verify the AK certificate chain.
         #[arg(long, default_value = "fixtures/ca.pem")]
+        ca_bundle: PathBuf,
+    },
+    /// Add the measurements of a trusted node to a policy.
+    Approve {
+        /// Evidence saved by fleetd in `<state>/attestations/<node>.json`.
+        #[arg(long)]
+        evidence: PathBuf,
+        #[arg(long)]
+        policy: PathBuf,
+        #[arg(long)]
         ca_bundle: PathBuf,
     },
 }

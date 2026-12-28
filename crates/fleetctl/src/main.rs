@@ -440,6 +440,18 @@ fn run_attest(command: AttestCommand) -> anyhow::Result<()> {
             }
             Ok(())
         }
+        AttestCommand::Approve {
+            evidence,
+            policy: path,
+            ca_bundle,
+        } => {
+            let blob = serde_json::from_slice(&std::fs::read(&evidence)?)?;
+            let mut policy = fleet_attest::Policy::load(&path)?;
+            policy.approve(&blob, &std::fs::read_to_string(&ca_bundle)?)?;
+            std::fs::write(&path, policy.to_yaml()?)?;
+            println!("approved {} in {}", blob.node_id, path.display());
+            Ok(())
+        }
     }
 }
 

@@ -262,6 +262,7 @@ async fn mtls_measurements() -> anyhow::Result<MtlsMetrics> {
         hostname: "bench-node".into(),
         ca_bundle: ca_path.clone(),
         distro: fleet_attest::Distro::Ubuntu,
+        simulated_tpm: true,
     })
     .await?;
     let cert = std::fs::read_to_string(agent_dir.join("node/node.crt.pem"))?;

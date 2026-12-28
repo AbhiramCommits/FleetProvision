@@ -49,7 +49,7 @@ is persisted to `state/nodes.json` before the HTTP response.
 | Intermediate | ECDSA P-256 | 1,825 days | `CA:TRUE`, pathlen 0, active signing key |
 | Node leaf | ECDSA P-256 | 90 days | `clientAuth`, DNS `<host>.fleet.internal`, URI `fleet://<site>/<node>` |
 | fleetd leaf | ECDSA P-256 | 90 days | `serverAuth`, `localhost`/`127.0.0.1` plus `fleetd.fleet.internal` |
-| AK leaf (sim) | ECDSA P-256 | 90 days | `clientAuth`; signs TPM quotes |
+| AK leaf | ECDSA P-256 | 90 days | `clientAuth`; signs TPM quotes |
 | CRL | ECDSA P-256 | 168 hours | v2, reason codes, `nextUpdate` enforced |
 
 Timeline for a leaf: issued at `t=0`, renewal threshold at `t=60 days` (2/3 of
@@ -82,9 +82,26 @@ rotated bundle.
 | --- | --- | --- |
 | 0 | UEFI firmware / SRTM | Detects unknown or tampered firmware images |
 | 2 | Option ROMs and firmware configuration | Detects unexpected boot devices or config changes |
-| 4 | Shim + GRUB / bootloader | Detects a tampered shim or bootloader chain; per-distro allowlist |
+| 4 | Shim, iPXE or GRUB, and the kernel | Detects a changed bootloader or kernel; per-distro allowlist |
 | 7 | Secure Boot policy (PK/KEK/db/dbx) | Detects disabled Secure Boot, Setup Mode, or missing dbx revocations |
-| 11 | Kernel command line / UKI | Detects injected kernel arguments or an unexpected kernel image |
+| 11 | Unified kernel images | Empty in the rack, because Ubuntu boots a separate kernel and initrd |
+
+The initrd and the kernel command line go into PCR 9, which the policy does not
+check yet. PCR 7 changes when the operating system updates the dbx. Ubuntu does
+that during its first boot, so a rack node is approved after its second boot.
+
+## Evidence from a TPM
+
+`fleet-agent` creates a P-256 signing key in the TPM, has it certified through
+`/v1/ak`, and sends the raw `TPMS_ATTEST` quote together with the kernel's copy
+of the firmware event log. fleetd checks the signature and nonce, replays the
+log against the quoted PCRs, and derives the Secure Boot state from the PCR 7
+events, not from what the node claims. `policy/tpm.yaml` refuses anything that
+is not a TPM quote. `fleetctl attest approve` adds a node's measurements to it.
+
+The TPM derives the same key on each boot, and the key is exempt from the TPM's
+lockout. A TPM counts a power cut as a failed login, and before this change
+three hard power-offs locked the key (`scripts/tpm-power-cuts.sh`).
 
 Evaluation order in `fleet_attest::Policy`:
 
@@ -112,9 +129,9 @@ payload is `{v,id,node_id,site,exp}`. The server keeps the 32-byte key in
 on the first enrollment attempt, including attestation failures, preventing
 oracle-style retries.
 
-The simulated AK provisioning step also uses the token but does not consume it:
-`POST /v1/ak` issues a short-lived AK certificate for a CSR. In production this
-would be replaced by a vendor EK/AK chain baked into the image.
+`POST /v1/ak` certifies the TPM's signing key. It needs the token but does not
+consume it. It does not check the TPM's own vendor certificate, so the token is
+what ties the key to the node.
 
 ## Audit chain
 

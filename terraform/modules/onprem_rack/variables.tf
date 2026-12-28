@@ -63,9 +63,9 @@ variable "vcpu" {
 }
 
 variable "firmware" {
-  description = "libvirt firmware mode. Use efi with a secure-boot OVMF build."
+  description = "OVMF firmware with Secure Boot support."
   type        = string
-  default     = "efi"
+  default     = "/usr/share/OVMF/OVMF_CODE_4M.secboot.fd"
 }
 
 variable "nvram_template" {

@@ -2,10 +2,6 @@ locals {
   macs = length(var.mac_addresses) > 0 ? var.mac_addresses : [
     for i in range(var.node_count) : format("52:54:00:5f:6c:%02x", i + 1)
   ]
-  metadata = jsonencode(merge(var.tags, {
-    fleet_site = lookup(var.tags, "fleet_site", "dc1")
-    boot       = "pxe-first"
-  }))
 }
 
 resource "libvirt_pool" "images" {
@@ -14,13 +10,21 @@ resource "libvirt_pool" "images" {
   path = var.pool_path
 }
 
-resource "libvirt_volume" "node" {
-  count = var.node_count
-
-  name   = "${var.name}-node-${count.index + 1}.qcow2"
+resource "libvirt_volume" "image" {
+  name   = "${var.name}-image.qcow2"
   pool   = libvirt_pool.images.name
   source = var.image_path
   format = "qcow2"
+}
+
+# Each node writes to its own layer on top of the shared image.
+resource "libvirt_volume" "node" {
+  count = var.node_count
+
+  name           = "${var.name}-node-${count.index + 1}.qcow2"
+  pool           = libvirt_pool.images.name
+  base_volume_id = libvirt_volume.image.id
+  format         = "qcow2"
 }
 
 resource "libvirt_domain" "node" {
@@ -29,12 +33,16 @@ resource "libvirt_domain" "node" {
   name       = "${var.name}-node-${count.index + 1}"
   memory     = var.memory_mb
   vcpu       = var.vcpu
-  type       = "qemu"
+  type       = "kvm"
   machine    = "q35"
   firmware   = var.firmware
   autostart  = true
   running    = true
   qemu_agent = true
+
+  cpu {
+    mode = "host-passthrough"
+  }
 
   nvram {
     file     = "${var.pool_path}/${var.name}-node-${count.index + 1}_VARS.fd"
@@ -47,8 +55,8 @@ resource "libvirt_domain" "node" {
     backend_version = "2.0"
   }
 
-  # PXE first, then the Packer-installed disk. The iPXE script chains to the
-  # per-MAC HTTP endpoint and selects Kickstart or cloud-init.
+  # Network first. The per-MAC iPXE script loads the kernel over HTTP and uses
+  # the Packer-built disk as root.
   boot_device {
     dev = ["network", "hd"]
   }
@@ -63,5 +71,11 @@ resource "libvirt_domain" "node" {
     wait_for_lease = false
   }
 
-  metadata = local.metadata
+  # The provider has no settings for these.
+  xml {
+    xslt = templatefile("${path.module}/domain.xslt.tftpl", {
+      console_log = "${var.pool_path}/${var.name}-node-${count.index + 1}.console"
+      tags        = var.tags
+    })
+  }
 }

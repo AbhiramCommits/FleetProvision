@@ -1,0 +1,32 @@
+#!/bin/bash
+# fleetd with its CA on local disk. The sign-in service is the mock one from
+# fleet-sim and only listens on this machine.
+set -euxo pipefail
+mkdir -p /opt/fleet /var/lib/fleetd
+until curl -fsS -o /tmp/release.tgz "${release_url}"; do sleep 5; done
+tar xzf /tmp/release.tgz -C /opt/fleet
+install -m 755 /opt/fleet/fleetctl /usr/local/bin/fleetctl
+fleetctl --state-dir /var/lib/fleetd ca init --site "${site}"
+cp /opt/fleet/policy.yaml /var/lib/fleetd/policy.yaml
+
+cat >/etc/systemd/system/fleet-idp.service <<'UNIT'
+[Service]
+ExecStart=/opt/fleet/fleet-sim idp --listen 127.0.0.1:8080
+DynamicUser=yes
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target
+UNIT
+cat >/etc/systemd/system/fleetd.service <<'UNIT'
+[Unit]
+After=network-online.target fleet-idp.service
+Wants=network-online.target
+[Service]
+ExecStart=/opt/fleet/fleetd --state-dir /var/lib/fleetd --policy /var/lib/fleetd/policy.yaml \
+  --listen 0.0.0.0:8443 --enroll-listen 0.0.0.0:8444 --public-url https://fleetd.${domain}:8443
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now fleet-idp fleetd

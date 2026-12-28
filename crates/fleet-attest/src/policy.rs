@@ -1,6 +1,6 @@
 //! Boot-integrity policy loading and evaluation.
 
-use crate::quote::{compute_quote_digest, verify_quote_signature};
+use crate::quote::{compute_quote_digest, tpm_quote_digest, verify_quote_signature};
 use crate::replay::replay_event_log;
 use crate::types::AttestationBlob;
 use crate::AttestError;
@@ -13,6 +13,7 @@ use std::path::Path;
 /// while remaining readable in operator output.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Violation {
+    NoTpmQuote,
     SecureBootDisabled,
     SetupModeEnabled,
     SecureBootKeysMissing,
@@ -40,6 +41,7 @@ pub enum Violation {
 impl Violation {
     pub fn code(&self) -> &'static str {
         match self {
+            Violation::NoTpmQuote => "no_tpm_quote",
             Violation::SecureBootDisabled => "secure_boot_disabled",
             Violation::SetupModeEnabled => "setup_mode_enabled",
             Violation::SecureBootKeysMissing => "secure_boot_keys_missing",
@@ -59,6 +61,7 @@ impl Violation {
 impl std::fmt::Display for Violation {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Violation::NoTpmQuote => write!(f, "the quote does not come from a TPM"),
             Violation::SecureBootDisabled => write!(f, "SecureBoot is disabled"),
             Violation::SetupModeEnabled => write!(f, "SetupMode is enabled"),
             Violation::SecureBootKeysMissing => {
@@ -132,6 +135,9 @@ pub struct Policy {
     pub version: u32,
     pub name: String,
     pub description: String,
+    /// Refuse the simulator's made-up quotes.
+    #[serde(default)]
+    pub require_tpm_quote: bool,
     pub require_secure_boot: bool,
     pub require_setup_mode_off: bool,
     pub pcr_indices: Vec<u8>,
@@ -168,8 +174,51 @@ impl Policy {
         self.evaluate_inner(blob, Some(ca_pem))
     }
 
+    /// Allow the measurements of a node you trust. Everything else about its
+    /// evidence must already be right.
+    pub fn approve(&mut self, blob: &AttestationBlob, ca_pem: &str) -> Result<(), AttestError> {
+        let verdict = self.evaluate_with_ca(blob, ca_pem);
+        if let Some(other) = verdict
+            .violations()
+            .iter()
+            .find(|v| !matches!(v, Violation::PcrNotAllowed { .. }))
+        {
+            return Err(AttestError::Tpm(other.to_string()));
+        }
+        for violation in verdict.violations() {
+            if let Violation::PcrNotAllowed { pcr, value } = violation {
+                match pcr {
+                    0 => &mut self.allowed_pcr0,
+                    4 => self
+                        .allowed_pcr4
+                        .entry(blob.distro.as_str().into())
+                        .or_default(),
+                    7 => &mut self.allowed_pcr7,
+                    _ => &mut self.allowed_pcr11,
+                }
+                .push(value.clone());
+            }
+        }
+        Ok(())
+    }
+
     fn evaluate_inner(&self, blob: &AttestationBlob, ca_pem: Option<&str>) -> Verdict {
         let mut violations = Vec::new();
+
+        let from_tpm = blob.quote.attest.is_some();
+        if self.require_tpm_quote && !from_tpm {
+            violations.push(Violation::NoTpmQuote);
+        }
+        let measured;
+        let blob = if from_tpm {
+            measured = match crate::tpm::measured(blob) {
+                Ok(measured) => measured,
+                Err(err) => return Verdict::Fail(vec![Violation::BadEventLog(err.to_string())]),
+            };
+            &measured
+        } else {
+            blob
+        };
 
         if blob.challenge != blob.quote.nonce {
             violations.push(Violation::ReplayedNonce {
@@ -230,7 +279,12 @@ impl Policy {
             Err(err) => violations.push(Violation::BadEventLog(err.to_string())),
         }
 
-        match compute_quote_digest(&blob.quote.pcr_selection, &blob.quote.pcr_values) {
+        let digest = if from_tpm {
+            tpm_quote_digest(&blob.quote.pcr_selection, &blob.quote.pcr_values)
+        } else {
+            compute_quote_digest(&blob.quote.pcr_selection, &blob.quote.pcr_values)
+        };
+        match digest {
             Ok(digest) if digest.eq_ignore_ascii_case(&blob.quote.digest) => {}
             Ok(_) => violations.push(Violation::QuoteDigestMismatch),
             Err(err) => violations.push(Violation::BadEventLog(err.to_string())),

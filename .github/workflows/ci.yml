@@ -1,0 +1,34 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+
+  infrastructure:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [terraform, packer, ansible]
+    env:
+      SKIP_AGENT_BUILD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        if: matrix.part == 'terraform'
+        with:
+          terraform_wrapper: false
+      - run: pip install --quiet pyyaml ansible-core ansible-lint
+      - name: Stand-in for the agent binary
+        run: install -D -m 755 /bin/true target/release/fleet-agent
+      - run: bash scripts/iac-validate.sh ${{ matrix.part }}

@@ -1,6 +1,6 @@
 # aws_node
 
-Creates one EC2 node from a Packer golden image, with an instance profile that
+Creates one EC2 node from an image built by `scripts/aws-image.sh`, with an instance profile that
 grants only SSM (no workload AWS credentials), IMDSv2 required, an encrypted
 gp3 root volume, and cloud-init that enrolls the node into the fleet.
 
@@ -14,7 +14,7 @@ renewal timer.
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
 | `name` | string | required | Node identity |
-| `ami` | string | required | Packer-built AMI |
+| `ami` | string | required | Image with `fleet-agent`, a TPM and Secure Boot |
 | `instance_type` | string | `t3.medium` | EC2 size |
 | `subnet_id` | string | required | Private subnet |
 | `security_group_ids` | list(string) | required | Security groups |
@@ -25,6 +25,7 @@ renewal timer.
 | `bootstrap_token` | string, sensitive | required | Single-use token |
 | `trust_bundle` | string, sensitive | required | PEM CA bundle |
 | `distro` | string | `ubuntu` | ubuntu or fedora |
+| `simulated_tpm` | bool | `false` | Send made-up measurements, for images without a TPM |
 | `ntp_server` | string | `ntp.fleet.internal` | Site NTP |
 | `key_name` | string | `null` | Optional break-glass key |
 | `tags` | map(string) | `{}` | Extra tags |

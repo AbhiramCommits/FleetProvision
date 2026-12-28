@@ -1,5 +1,6 @@
 //! TCG event-log replay into PCR values.
 
+use crate::tpm::STARTUP_LOCALITY;
 use crate::types::TcgEvent;
 use crate::AttestError;
 use sha2::{Digest, Sha256};
@@ -35,6 +36,10 @@ pub fn replay_event_log(
                 event.digest.clone(),
                 "expected 32 bytes".into(),
             ));
+        }
+        if event.event_type == STARTUP_LOCALITY {
+            pcrs.insert(event.pcr, digest.try_into().expect("length checked"));
+            continue;
         }
         let current = pcrs.entry(event.pcr).or_insert([0u8; 32]);
         *current = pcr_extend(current, &digest);

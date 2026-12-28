@@ -5,13 +5,13 @@ variable "aws_region" {
 }
 
 variable "aws_access_key" {
-  description = "Access key. Use dummy values for offline plan; use an SSO profile in real deployments."
+  description = "Dummy key for the offline plan. Set it to null to use your own AWS sign-in."
   type        = string
   default     = "AKIAIOSFODNN7EXAMPLE"
 }
 
 variable "aws_secret_key" {
-  description = "Secret key. Dummy value for offline plan."
+  description = "Dummy key for the offline plan. Set it to null to use your own AWS sign-in."
   type        = string
   default     = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
   sensitive   = true
@@ -65,8 +65,8 @@ variable "node_count" {
   default     = 2
 
   validation {
-    condition     = var.node_count >= 1 && var.node_count <= 10
-    error_message = "node_count must be between 1 and 10."
+    condition     = var.node_count >= 0 && var.node_count <= 10
+    error_message = "node_count must be between 0 and 10."
   }
 }
 
@@ -82,10 +82,10 @@ variable "enroll_url" {
   default     = "https://fleetd.fleet.internal:8444"
 }
 
-variable "bootstrap_token" {
-  description = "Bootstrap token for the dev nodes."
-  type        = string
-  default     = "dev-bootstrap-token"
+variable "bootstrap_tokens" {
+  description = "One single-use token per node name, from `fleetctl token create`."
+  type        = map(string)
+  default     = {}
   sensitive   = true
 }
 
@@ -94,4 +94,23 @@ variable "trust_bundle" {
   type        = string
   default     = "-----BEGIN CERTIFICATE-----\nDEV-ONLY-PLAN-BUNDLE\n-----END CERTIFICATE-----\n"
   sensitive   = true
+}
+
+variable "fleetd_release_url" {
+  description = "Download link for the control plane's programs. Empty means fleetd runs elsewhere."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "simulated_tpm" {
+  description = "Send made-up measurements, for images without TPM support."
+  type        = bool
+  default     = false
+}
+
+variable "ntp_server" {
+  description = "Time server of the nodes. The default is Amazon's local one."
+  type        = string
+  default     = "169.254.169.123"
 }

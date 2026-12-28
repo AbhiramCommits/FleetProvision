@@ -1,6 +1,7 @@
 //! On-node agent: enrollment, certificate installation, and renewal.
 
 use crate::control::renewal_threshold;
+use fleet_attest::device::TpmKey;
 use fleet_attest::fixtures::{build_blob, generate_ak_keypair, BlobOptions};
 use fleet_attest::Distro;
 use fleet_pki::NodeKeypair;
@@ -24,6 +25,8 @@ pub struct EnrollConfig {
     pub hostname: String,
     pub ca_bundle: PathBuf,
     pub distro: Distro,
+    /// Send the simulator's made-up measurements instead of using the TPM.
+    pub simulated_tpm: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -34,6 +37,11 @@ pub struct AgentState {
     pub serial_hex: String,
     pub not_before: i64,
     pub not_after: i64,
+}
+
+enum AttestationKey {
+    Simulated(String, p256::ecdsa::SigningKey),
+    Tpm(TpmKey),
 }
 
 fn client(trust_pem: &str, identity: Option<(&str, &str)>) -> anyhow::Result<reqwest::Client> {
@@ -56,16 +64,22 @@ async fn send_error(response: reqwest::Response) -> anyhow::Error {
 }
 
 /// Enroll this node: generate a key pair locally, request a nonce, sign the
-/// attestation with the simulated TPM key, and install the returned chain.
+/// boot measurements, and install the returned chain.
 pub async fn enroll(config: &EnrollConfig) -> anyhow::Result<EnrollResponse> {
     let trust_pem = std::fs::read_to_string(&config.ca_bundle)?;
     let http = client(&trust_pem, None)?;
     let keypair = NodeKeypair::new(&config.node_id, &config.site)?;
 
-    // Simulated TPM provisioning: the AK key pair is generated on the node and
-    // its public key is certified by the fleet CA through the token-gated
-    // enrollment listener.
-    let (ak_key_pem, ak_csr_pem, ak_signing_key) = generate_ak_keypair()?;
+    // The fleet CA certifies the attestation key through the token-gated
+    // enrollment listener. A TPM's private key never leaves the TPM.
+    let (ak, ak_csr_pem) = if config.simulated_tpm {
+        let (pem, csr, key) = generate_ak_keypair()?;
+        (AttestationKey::Simulated(pem, key), csr)
+    } else {
+        let key = TpmKey::create(&config.state_dir.join("tpm"))?;
+        let csr = key.csr_pem()?;
+        (AttestationKey::Tpm(key), csr)
+    };
     let ak_response = http
         .post(format!("{}/v1/ak", config.enroll_url))
         .json(&AkCertRequest {
@@ -77,7 +91,7 @@ pub async fn enroll(config: &EnrollConfig) -> anyhow::Result<EnrollResponse> {
     if !ak_response.status().is_success() {
         return Err(send_error(ak_response).await);
     }
-    let ak: AkCertResponse = ak_response.json().await?;
+    let ak_cert: AkCertResponse = ak_response.json().await?;
 
     let challenge_response = http
         .post(format!("{}/v1/attest/challenge", config.enroll_url))
@@ -91,16 +105,26 @@ pub async fn enroll(config: &EnrollConfig) -> anyhow::Result<EnrollResponse> {
     }
     let challenge: ChallengeResponse = challenge_response.json().await?;
 
-    let blob = build_blob(
-        &ak.cert_pem,
-        &ak_signing_key,
-        &BlobOptions::good(
+    let blob = match &ak {
+        AttestationKey::Simulated(_, key) => build_blob(
+            &ak_cert.cert_pem,
+            key,
+            &BlobOptions::good(
+                &config.node_id,
+                &config.site,
+                config.distro,
+                &challenge.nonce,
+            ),
+        )?,
+        AttestationKey::Tpm(key) => key.evidence(
             &config.node_id,
             &config.site,
+            &config.hostname,
             config.distro,
             &challenge.nonce,
-        ),
-    )?;
+            &ak_cert.cert_pem,
+        )?,
+    };
 
     let request = EnrollRequest {
         token: config.token.clone(),
@@ -123,8 +147,10 @@ pub async fn enroll(config: &EnrollConfig) -> anyhow::Result<EnrollResponse> {
     let node_dir = config.state_dir.join("node");
     std::fs::create_dir_all(&node_dir)?;
     write_private(&node_dir.join("node.key.pem"), keypair.key_pem())?;
-    write_private(&node_dir.join("ak.key.pem"), &ak_key_pem)?;
-    std::fs::write(node_dir.join("ak.crt.pem"), &ak.cert_pem)?;
+    if let AttestationKey::Simulated(pem, _) = &ak {
+        write_private(&node_dir.join("ak.key.pem"), pem)?;
+    }
+    std::fs::write(node_dir.join("ak.crt.pem"), &ak_cert.cert_pem)?;
     std::fs::write(
         node_dir.join("attestation.json"),
         serde_json::to_vec_pretty(&blob)?,

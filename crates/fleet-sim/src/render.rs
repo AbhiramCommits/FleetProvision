@@ -123,21 +123,34 @@ pub fn render(
             token,
         )?;
 
-        let boot_url = format!(
-            "{}/boot/{}",
-            inventory.http_server.trim_end_matches('/'),
-            node.id
-        );
+        // iPXE loads the kernel over HTTP. Under Secure Boot the firmware does
+        // not trust the distribution's key, so its signed shim is needed too.
+        let (images, arguments) = if node.distro == "fedora" {
+            (
+                "fedora",
+                format!("inst.ks=${{base}}/kickstart/{}.ks", node.id),
+            )
+        } else {
+            (
+                "ubuntu",
+                format!(
+                    "root=LABEL=fleet-root ro console=ttyS0 ds=nocloud;s=${{base}}/cloud-init/{}/",
+                    node.id
+                ),
+            )
+        };
         let ipxe = format!(
             "#!ipxe\n# Rendered for {id} ({mac}, {distro}, vlan {vlan})\nset base {http}\n\
-             set node {id}\nset ks {boot}\nchain --autofree ${{ks}} || goto failed\n\n\
-             :failed\necho Failed to fetch {boot}\nshell\n",
+             kernel ${{base}}/images/{images}/vmlinuz {arguments} || goto failed\n\
+             initrd ${{base}}/images/{images}/initrd || goto failed\n\
+             shim ${{base}}/images/{images}/shimx64.efi || goto failed\n\
+             boot || goto failed\n\n\
+             :failed\necho Failed to boot {id}\nshell\n",
             id = node.id,
             mac = node.mac,
             distro = node.distro,
             vlan = node.vlan,
             http = inventory.http_server.trim_end_matches('/'),
-            boot = boot_url,
         );
         std::fs::write(
             out_dir
@@ -155,9 +168,19 @@ pub fn render(
             ("kickstart", ks)
         } else {
             let ci = cloud_init(node, inventory, &ca_bundle)?;
+            let dir = out_dir.join("cloud-init").join(&node.id);
+            std::fs::create_dir_all(&dir)?;
+            std::fs::write(dir.join("user-data"), &ci)?;
+            // cloud-init asks for this file and retries for a while without it.
+            std::fs::write(dir.join("vendor-data"), "")?;
+            // A new instance id makes cloud-init run again after a new token.
             std::fs::write(
-                out_dir.join("cloud-init").join(format!("{}.yaml", node.id)),
-                &ci,
+                dir.join("meta-data"),
+                format!(
+                    "instance-id: {id}-{now}\nlocal-hostname: {id}\n",
+                    id = node.id,
+                    now = crate::unix_now()
+                ),
             )?;
             ("cloud-init", ci)
         };
@@ -260,11 +283,6 @@ hostname: {id}
 fqdn: {id}.fleet.internal
 manage_etc_hosts: true
 
-packages:
-  - ca-certificates
-  - chrony
-  - curl
-
 write_files:
   - path: /etc/fleet-agent/trust-bundle.pem
     owner: root:root
@@ -363,11 +381,13 @@ mod tests {
         assert!(ks.contains("--cacert /etc/fleet/trust-bundle.pem"));
         assert!(ks.contains("https://192.168.50.2:8443/tokens/n2.token"));
         assert!(!ks.contains("token-for-n2"));
-        let ci = std::fs::read_to_string(out.join("cloud-init/n1.yaml")).unwrap();
+        let ci = std::fs::read_to_string(out.join("cloud-init/n1/user-data")).unwrap();
         assert!(ci.contains("fleet-agent enroll"));
         assert!(ci.contains("BEGIN CERTIFICATE"));
         let ipxe = std::fs::read_to_string(out.join("ipxe/52-54-00-5f-6c-01.ipxe")).unwrap();
-        assert!(ipxe.contains("#!ipxe"));
+        assert!(ipxe.starts_with("#!ipxe"));
+        assert!(ipxe.contains("kernel ${base}/images/ubuntu/vmlinuz root=LABEL=fleet-root"));
+        assert!(ipxe.contains("ds=nocloud;s=${base}/cloud-init/n1/ "));
     }
 
     #[test]

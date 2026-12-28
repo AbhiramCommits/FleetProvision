@@ -78,7 +78,10 @@ build {
     playbook_file = "../../ansible/playbooks/fleet_node.yml"
     groups        = ["fleet_nodes"]
     use_proxy     = false
+    ansible_env_vars = ["ANSIBLE_CONFIG=../../ansible/ansible.cfg"]
     extra_arguments = [
+      "--extra-vars",
+      "ansible_user=fedora ansible_password=fedora",
       "--extra-vars",
       "fleet_node_agent_source=/tmp/fleet-agent fleet_node_site=${var.fleet_site} fleet_node_trust_bundle=${var.fleet_trust_bundle} fleet_node_agent_distro=fedora fleet_node_manage_services=false"
     ]

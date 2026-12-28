@@ -294,6 +294,7 @@ async fn run_node(
         hostname: node.id.clone(),
         ca_bundle: ca_path.to_path_buf(),
         distro,
+        simulated_tpm: true,
     })
     .await
     {

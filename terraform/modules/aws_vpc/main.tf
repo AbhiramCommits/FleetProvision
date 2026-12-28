@@ -97,7 +97,7 @@ resource "aws_route_table_association" "private" {
 
 resource "aws_security_group" "fleetd" {
   name_prefix = "${var.name}-fleetd-"
-  description = "mTLS control plane: only the fleetd port is reachable"
+  description = "mTLS control plane: only the fleetd ports are reachable"
   vpc_id      = aws_vpc.this.id
   tags        = merge(local.tags, { Name = "${var.name}-fleetd-sg" })
 
@@ -105,6 +105,14 @@ resource "aws_security_group" "fleetd" {
     description = "fleetd mTLS from inside the VPC"
     from_port   = var.fleetd_port
     to_port     = var.fleetd_port
+    protocol    = "tcp"
+    cidr_blocks = [var.cidr_block]
+  }
+
+  ingress {
+    description = "fleetd enrollment from inside the VPC"
+    from_port   = var.enroll_port
+    to_port     = var.enroll_port
     protocol    = "tcp"
     cidr_blocks = [var.cidr_block]
   }

@@ -77,6 +77,7 @@ pub struct AppState {
     pub trust: Arc<TrustMaterial>,
     pub challenges: Arc<Mutex<BTreeMap<String, Challenge>>>,
     pub site: String,
+    pub evidence_dir: PathBuf,
     pub policy: Arc<fleet_attest::Policy>,
     pub auth: Arc<JwtValidator>,
     pub audit: Arc<std::sync::Mutex<AuditLog>>,
@@ -111,7 +112,8 @@ fn install_crypto_provider() {
 
 pub async fn start(config: ControlConfig) -> anyhow::Result<RunningControlPlane> {
     install_crypto_provider();
-    std::fs::create_dir_all(&config.state_dir)?;
+    let evidence_dir = config.state_dir.join("attestations");
+    std::fs::create_dir_all(&evidence_dir)?;
 
     let mut ca = Ca::load(&config.state_dir).map_err(|e| {
         anyhow::anyhow!(
@@ -153,6 +155,7 @@ pub async fn start(config: ControlConfig) -> anyhow::Result<RunningControlPlane>
         trust: trust.clone(),
         challenges: Arc::new(Mutex::new(BTreeMap::new())),
         site: config.site.clone(),
+        evidence_dir,
         policy,
         auth: Arc::new(JwtValidator::new(
             config.oidc_issuer.clone(),
@@ -713,6 +716,11 @@ async fn enroll(
     }
 
     let verdict = state.policy.evaluate_with_ca(&blob, &state.trust.pem);
+    // Kept so that an operator can review and approve what a node measured.
+    let evidence = state.evidence_dir.join(format!("{}.json", payload.node_id));
+    if let Err(err) = std::fs::write(&evidence, req.attestation.to_string()) {
+        warn!(error = %err, "failed to save the attestation");
+    }
     let mut record = store
         .get(&req.node_id)
         .cloned()

@@ -59,6 +59,7 @@ resource "aws_instance" "node" {
     site                = var.site
     enroll_url          = var.enroll_url
     distro              = var.distro
+    simulated_tpm       = var.simulated_tpm
     ntp_server          = var.ntp_server
     trust_bundle_b64    = local.trust_bundle_b64
     bootstrap_token_b64 = local.bootstrap_token_b64

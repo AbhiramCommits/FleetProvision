@@ -6,7 +6,8 @@ security groups.
 
 ## Security groups
 
-* `fleetd` — TCP 8443 from the VPC CIDR and the bastion CIDR; SSH 22 from the
+* `fleetd` — TCP 8443 from the VPC CIDR and the bastion CIDR; TCP 8444
+  (enrollment) from the VPC CIDR; SSH 22 from the
   bastion CIDR only. No other inbound traffic is permitted.
 * Egress is unrestricted so nodes can reach package mirrors, the OIDC issuer,
   and an external fleetd if you deploy it outside the VPC.
@@ -23,6 +24,7 @@ security groups.
 | `enable_nat` | bool | `true` | Create a NAT gateway |
 | `bastion_cidr` | string | `203.0.113.0/24` | Allowed SSH/fleetd source |
 | `fleetd_port` | number | `8443` | mTLS port |
+| `enroll_port` | number | `8444` | Enrollment port |
 | `tags` | map(string) | `{}` | Extra tags |
 
 ## Outputs
