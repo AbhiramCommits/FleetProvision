@@ -45,11 +45,13 @@ ctl login --idp http://127.0.0.1:8080 --group fleet-admin >/dev/null
 
 say "boot server"
 bootloader() { # node, name of the iPXE build
-  rm -rf "$ROOT/tftp/node$1"
-  mkdir -p "$ROOT/tftp/node$1"
-  # The shim loads the iPXE file whose name matches its own.
-  cp "$IPXE/$2-shim.efi" "$IPXE/$2.efi" provisioning/ipxe/boot.ipxe "$ROOT/tftp/node$1/"
-  mv "$ROOT/tftp/node$1/boot.ipxe" "$ROOT/tftp/node$1/autoexec.ipxe"
+  local dir=$ROOT/tftp/52-54-00-5f-6c-0$1
+  rm -rf "$dir"
+  mkdir -p "$dir"
+  # ipxe-shim.efi loads ipxe.efi, whichever build that is.
+  cp "$IPXE/ipxe-shim.efi" "$dir/"
+  cp "$IPXE/$2.efi" "$dir/ipxe.efi"
+  cp provisioning/ipxe/boot.ipxe "$dir/autoexec.ipxe"
 }
 for n in $NODES; do bootloader "$n" ipxe; done
 cp $IMAGE/vmlinuz $IMAGE/shimx64.efi $ROOT/pxe/images/ubuntu/
@@ -98,7 +100,7 @@ terraform -chdir=terraform/envs/onprem apply -auto-approve -input=false -no-colo
   -var image_path="$PWD/$IMAGE/ubuntu-2404.qcow2" -var memory_mb=2048 -var vcpu=2 | tee $ROOT/logs/terraform.log
 
 say "first boot: nothing is approved yet, so every node must be quarantined"
-wait_results 3 400
+wait_results 3 300
 stop $NODES
 cp $ROOT/state/attestations/rack-a-node-1.json $ROOT/logs/evidence-node-1.json
 ctl attest approve --evidence $ROOT/state/attestations/rack-a-node-1.json \
@@ -126,8 +128,8 @@ boot other-bootloader 3; wait_results 1 240 || true; stop 3
 cp $ROOT/node-2_VARS.fd $POOL/rack-a-node-2_VARS.fd
 
 say "node 1 with an iPXE file that has one byte changed"
-printf '\x01' | dd of=$ROOT/tftp/node1/ipxe.efi bs=1 seek=200000 conv=notrunc status=none
-cmp "$IPXE/ipxe.efi" $ROOT/tftp/node1/ipxe.efi && exit 1
+printf '\x01' | dd of=$ROOT/tftp/52-54-00-5f-6c-01/ipxe.efi bs=1 seek=200000 conv=notrunc status=none
+cmp "$IPXE/ipxe.efi" $ROOT/tftp/52-54-00-5f-6c-01/ipxe.efi && exit 1
 boot changed-ipxe 1; wait_results 1 90 && exit 1; stop 1
 bootloader 1 ipxe
 
