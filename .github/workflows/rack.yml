@@ -109,7 +109,7 @@ jobs:
         run: |
           mkdir -p /tmp/rack
           sudo cp -r /srv/rack/logs /srv/rack/policy.yaml /srv/rack/state/audit.jsonl /srv/rack/state/attestations /srv/rack/sim-1 /srv/rack/sim-3 /tmp/rack/ || true
-          sudo sh -c 'cp /var/lib/libvirt/images/fleet/*.console /tmp/rack/' || true
+          sudo sh -c 'cp /srv/rack/consoles/*.console /tmp/rack/ || cp /var/lib/libvirt/images/fleet/*.console /tmp/rack/' || true
           sudo chown -R "$USER" /tmp/rack
           for f in /tmp/rack/*.console; do echo "== $f"; tail -c 2500 "$f"; done || true
           tail -20 /tmp/rack/logs/*.log || true

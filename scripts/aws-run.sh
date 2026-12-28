@@ -28,6 +28,7 @@ cleanup() {
   local code=$?
   set +e
   say "delete everything (exit code $code)"
+  if [[ -n ${IMAGE_JOB:-} ]] && kill "$IMAGE_JOB" 2>/dev/null; then wait "$IMAGE_JOB"; fi
   if [[ -f $STATE ]]; then
     tf destroy >"$OUT/destroy.log" 2>&1 || tf destroy >>"$OUT/destroy.log" 2>&1
     grep "Destroy complete\|Error" "$OUT/destroy.log"
@@ -57,7 +58,7 @@ remote() {
   local id
   id=$(aws ssm send-command --instance-ids "$FLEETD" --document-name AWS-RunShellScript \
     --parameters "$(python3 -c 'import json,sys; print(json.dumps({"commands": ["export HOME=/root; set -e", sys.argv[1]]}))' "$1")" \
-    --query Command.CommandId --output text)
+    --query Command.CommandId --output text) || return 1
   local status=Pending
   while [[ $status == Pending || $status == InProgress || $status == Delayed ]]; do
     sleep 2
@@ -126,7 +127,11 @@ FLEETD=$(terraform -chdir=terraform/envs/dev output -state="$STATE" -raw control
 wait $IMAGE_JOB || { cat "$OUT/image.log"; exit 1; }
 IMAGE=$(tail -1 out/aws/image)
 say "image $IMAGE after ${SECONDS} s"
-until remote "systemctl is-active fleetd" 2>/dev/null; do sleep 5; done
+for try in $(seq 60); do
+  remote "systemctl is-active fleetd" 2>/dev/null && break
+  [[ $try != 60 ]] || { say "fleetd did not start"; exit 1; }
+  sleep 5
+done
 remote "cat /var/lib/fleetd/trust-bundle.pem" >"$OUT/trust-bundle.pem"
 
 say "first node: not approved yet, so it must be quarantined"

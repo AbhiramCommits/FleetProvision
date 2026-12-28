@@ -156,5 +156,7 @@ prepare; boot final 1 2; wait_results 2 300; last_enrolled 2; stop $NODES
 ctl audit verify | tee $ROOT/logs/audit-verify.txt
 "$BIN/fleet-sim" e2e --nodes 1 --out $ROOT/sim-1
 "$BIN/fleet-sim" e2e --nodes 3 --out $ROOT/sim-3
+mkdir -p $ROOT/consoles && mv $POOL/*.console $ROOT/consoles/
+rm -f $POOL/*_VARS.fd
 terraform -chdir=terraform/envs/onprem destroy -auto-approve -input=false -no-color \
   -var image_path="$PWD/$IMAGE/ubuntu-2404.qcow2" | tail -3 | tee -a $ROOT/logs/terraform.log
