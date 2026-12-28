@@ -2,19 +2,19 @@
 
 Models a local libvirt/QEMU rack for the on-prem half of the estate. Each
 domain boots PXE-first from the bridge network, uses OVMF firmware with a
-Secure Boot NVRAM template, and has a virtual TPM 2.0 so measured boot and PCR
-quotes behave like real hardware.
+Secure Boot NVRAM template, and has a virtual TPM 2.0 so nodes measure
+their boot and send real TPM 2.0 quotes.
 
 ## What it creates
 
 * `libvirt_pool` (directory storage pool)
-* `libvirt_volume` per node, cloned from the Packer qcow2 image
+* one shared base image and a `libvirt_volume` on top of it per node
 * `libvirt_domain` per node with `boot_device = ["network", "hd"]`, a TPM 2.0
   emulator, OVMF firmware, and a deterministic MAC address
 
 The domains attach to an existing Linux bridge (`br-pxe` by default). DNS,
-DHCP, TFTP, and HTTP are provided by `fleet-sim` in development, or by the
-site's real services in production.
+DHCP, TFTP, and HTTP are provided by dnsmasq and nginx in
+`scripts/rack.sh`, or by the site's own services.
 
 ## Inputs
 
