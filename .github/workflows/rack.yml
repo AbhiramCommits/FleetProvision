@@ -67,6 +67,7 @@ jobs:
       - name: Install libvirt and the boot servers, build the binaries
         run: |
           cargo build --release --locked >/tmp/build.log 2>&1 &
+          build=$!
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
           sudo apt-get update -qq
           sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf libvirt-daemon-system libvirt-clients \
@@ -79,12 +80,20 @@ jobs:
           curl -fsSLO https://github.com/ipxe/ipxe/releases/download/v2.0.0/ipxeboot.tar.gz
           echo "01a526d4cc791fc30362259c609d6c506cc64a7bdff51b9a5eb788354e17eee1  ipxeboot.tar.gz" | sha256sum -c
           tar xzf ipxeboot.tar.gz
-          wait %1 || { cat /tmp/build.log; exit 1; }
+          wait $build || { cat /tmp/build.log; exit 1; }
       - uses: actions/cache/restore@v4
         with:
           path: packer/ubuntu/out
           key: ubuntu-image-${{ hashFiles('packer/ubuntu/**', 'ansible/**', 'provisioning/cloud-init/user-data', 'provisioning/systemd/**', 'crates/fleet-attest/**', 'crates/fleetd/src/agent.rs', 'crates/fleetd/src/bin/**') }}
           fail-on-cache-miss: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binaries
+          path: |
+            target/release/fleetd
+            target/release/fleetctl
+            target/release/fleet-agent
+            target/release/fleet-sim
       - name: Run the rack
         run: sudo env "PATH=$PATH" IPXE=/tmp/ipxe/ipxeboot/x86_64-sb scripts/rack.sh
       - name: Collect the logs
