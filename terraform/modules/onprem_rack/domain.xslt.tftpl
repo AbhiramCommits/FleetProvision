@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+  <xsl:output omit-xml-declaration="yes" indent="yes"/>
+  <xsl:template match="@*|node()">
+    <xsl:copy><xsl:apply-templates select="@*|node()"/></xsl:copy>
+  </xsl:template>
+
+  <!-- Secure Boot firmware runs only with system management mode. -->
+  <xsl:template match="/domain/features">
+    <xsl:copy><xsl:apply-templates select="@*|node()"/><smm state="on"/></xsl:copy>
+  </xsl:template>
+  <xsl:template match="/domain/os/loader">
+    <loader readonly="yes" secure="yes" type="pflash"><xsl:value-of select="."/></loader>
+  </xsl:template>
+
+  <xsl:template match="/domain/devices">
+    <xsl:copy>
+      <xsl:apply-templates select="@*|node()"/>
+      <serial type="file"><source path="${console_log}"/><target port="0"/></serial>
+    </xsl:copy>
+  </xsl:template>
+
+  <xsl:template match="/domain/name">
+    <xsl:copy-of select="."/>
+    <metadata>
+      <fleet:node xmlns:fleet="https://fleet.internal/rack">
+%{ for key, value in tags ~}
+        <fleet:tag name="${key}"><xsl:text>${value}</xsl:text></fleet:tag>
+%{ endfor ~}
+      </fleet:node>
+    </metadata>
+  </xsl:template>
+</xsl:stylesheet>

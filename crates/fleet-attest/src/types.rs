@@ -50,6 +50,10 @@ pub struct TpmQuote {
     pub signature: String,
     /// Nonce that was signed. Must equal the enrollment challenge.
     pub nonce: String,
+    /// Base64 `TPMS_ATTEST` from a real TPM. The signature then covers these
+    /// bytes, and `nonce`, `digest` and `pcr_selection` are read from them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attest: Option<String>,
 }
 
 /// One TCG event-log entry.
@@ -76,8 +80,12 @@ pub struct AttestationBlob {
     pub secure_boot: SecureBootState,
     pub quote: TpmQuote,
     pub event_log: Vec<TcgEvent>,
-    /// Simulated TPM endorsement/AK certificate (PEM), chained to the fleet CA.
+    /// Attestation key certificate (PEM), chained to the fleet CA.
     pub ak_cert_pem: String,
+    /// Base64 binary event log from the firmware. With a TPM quote, the event
+    /// log and Secure Boot state are read from it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub raw_event_log: Option<String>,
 }
 
 impl AttestationBlob {

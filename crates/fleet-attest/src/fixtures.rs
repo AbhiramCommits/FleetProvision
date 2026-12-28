@@ -169,9 +169,11 @@ pub fn build_blob(
             digest,
             signature,
             nonce: options.nonce.to_string(),
+            attest: None,
         },
         event_log: events,
         ak_cert_pem: ak_cert_pem.to_string(),
+        raw_event_log: None,
     })
 }
 
@@ -278,6 +280,7 @@ pub fn generate(out_dir: &Path, policy_path: &Path) -> Result<Vec<String>, Attes
         description: "FleetProvision UEFI Secure Boot + TPM PCR boot-integrity policy. \
                       Generated alongside fixtures so allowlists and measurements cannot drift."
             .into(),
+        require_tpm_quote: false,
         require_secure_boot: true,
         require_setup_mode_off: true,
         pcr_indices: vec![0, 2, 4, 7, 11],
@@ -391,6 +394,7 @@ mod tests {
             digest,
             signature: sig,
             nonce: FIXTURE_NONCE.into(),
+            attest: None,
         };
         quote.signature = base64::engine::general_purpose::STANDARD.encode([0u8; 8]);
         assert!(crate::verify_quote_signature("not a cert", &quote).is_err());

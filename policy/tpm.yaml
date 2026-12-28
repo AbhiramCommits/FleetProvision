@@ -1,0 +1,15 @@
+# Starting policy for machines with a TPM. Boot one machine you trust, then add
+# its measurements with `fleetctl attest approve`.
+version: 1
+name: tpm-boot-integrity
+description: Real TPM quotes only. The lists start empty, so every node is quarantined until its measurements are approved.
+require_tpm_quote: true
+require_secure_boot: true
+require_setup_mode_off: true
+pcr_indices: [0, 2, 4, 7, 11]
+allowed_pcr0: []
+allowed_pcr4: {}
+allowed_pcr7: []
+allowed_pcr11: []
+known_bad_shim_dbx: []
+on_fail: quarantine

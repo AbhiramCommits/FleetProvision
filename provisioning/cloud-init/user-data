@@ -13,6 +13,9 @@ autoinstall:
   ssh:
     install-server: true
     allow-pw: true
+  storage:
+    layout:
+      name: direct
   packages:
     - openssh-server
     - qemu-guest-agent
@@ -21,7 +24,12 @@ autoinstall:
     - curl
     - jq
     - python3
+    - tpm2-tools
   late-commands:
     - curtin in-target -- systemctl enable qemu-guest-agent
     - curtin in-target -- systemctl enable chrony
-  shutdown: poweroff
+    # The iPXE script finds the root filesystem by this name.
+    - e2label "$(findmnt -n -o SOURCE /target)" fleet-root
+    # Packer removes this file again.
+    - echo 'ubuntu ALL=(ALL) NOPASSWD:ALL' > /target/etc/sudoers.d/90-packer
+  shutdown: reboot

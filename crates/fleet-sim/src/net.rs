@@ -684,7 +684,7 @@ async fn boot_file(State(state): State<HttpState>, Path(node): Path<String>) -> 
     }
     for candidate in [
         format!("kickstart/{node}.ks"),
-        format!("cloud-init/{node}.yaml"),
+        format!("cloud-init/{node}/user-data"),
     ] {
         let path = state.root.join(&candidate);
         if path.exists() {
@@ -817,8 +817,12 @@ mod tests {
     #[tokio::test]
     async fn http_serves_boot_files_and_404s() {
         let dir = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(dir.path().join("cloud-init")).unwrap();
-        std::fs::write(dir.path().join("cloud-init/n1.yaml"), "#cloud-config\n").unwrap();
+        std::fs::create_dir_all(dir.path().join("cloud-init/n1")).unwrap();
+        std::fs::write(
+            dir.path().join("cloud-init/n1/user-data"),
+            "#cloud-config\n",
+        )
+        .unwrap();
         let server = start_http(dir.path().to_path_buf()).await.unwrap();
         let (_, body) = http_get(server.addr, "/boot/n1").await.unwrap();
         assert!(body.contains("cloud-config"));

@@ -37,6 +37,23 @@ pub fn compute_quote_digest(
     Ok(hex::encode(hasher.finalize()))
 }
 
+/// Digest inside a TPM's own quote: SHA-256 over the PCR values alone.
+pub fn tpm_quote_digest(
+    selection: &[u8],
+    values: &BTreeMap<String, String>,
+) -> Result<String, AttestError> {
+    let mut hasher = Sha256::new();
+    for index in selection {
+        let value = values
+            .get(&index.to_string())
+            .ok_or(AttestError::MissingPcr(*index))?;
+        hasher.update(
+            hex::decode(value).map_err(|e| AttestError::BadDigest(value.clone(), e.to_string()))?,
+        );
+    }
+    Ok(hex::encode(hasher.finalize()))
+}
+
 /// Message signed by the AK: the raw nonce bytes followed by the raw quote
 /// digest bytes. ECDSA-SHA256 hashes this message internally.
 pub fn quote_message(nonce_hex: &str, digest_hex: &str) -> Result<Vec<u8>, AttestError> {
@@ -73,7 +90,12 @@ pub fn verify_quote_signature(ak_cert_pem: &str, quote: &TpmQuote) -> Result<(),
         .map_err(|e| AttestError::QuoteSignature(e.to_string()))?;
     let signature =
         Signature::from_der(&sig_der).map_err(|e| AttestError::QuoteSignature(e.to_string()))?;
-    let message = quote_message(&quote.nonce, &quote.digest)?;
+    let message = match &quote.attest {
+        Some(attest) => base64::engine::general_purpose::STANDARD
+            .decode(attest)
+            .map_err(|e| AttestError::QuoteSignature(e.to_string()))?,
+        None => quote_message(&quote.nonce, &quote.digest)?,
+    };
     verifying_key
         .verify(&message, &signature)
         .map_err(|e| AttestError::QuoteSignature(e.to_string()))

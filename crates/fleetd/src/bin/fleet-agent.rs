@@ -46,9 +46,12 @@ struct EnrollArgs {
     /// Root CA bundle used to authenticate the enrollment listener.
     #[arg(long)]
     ca_bundle: PathBuf,
-    /// Target distribution whose bootloader measurement should be simulated.
+    /// Distribution, which selects the allowed bootloader measurements.
     #[arg(long, default_value = "ubuntu")]
     distro: String,
+    /// Send made-up measurements instead of using the TPM (simulator only).
+    #[arg(long)]
+    simulated_tpm: bool,
 }
 
 #[derive(Debug, Args)]
@@ -92,6 +95,7 @@ async fn main() -> anyhow::Result<()> {
                 hostname,
                 ca_bundle: args.ca_bundle,
                 distro,
+                simulated_tpm: args.simulated_tpm,
             };
             let enrolled = fleetd::agent::enroll(&config)
                 .await

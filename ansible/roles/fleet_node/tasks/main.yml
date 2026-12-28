@@ -12,6 +12,7 @@
       - openssh-server
       - chrony
       - curl
+      - tpm2-tools
     state: present
 
 - name: Create fleet agent configuration directory
@@ -34,6 +35,7 @@
   ansible.builtin.copy:
     src: "{{ fleet_node_agent_source }}"
     dest: "{{ fleet_node_agent_install_path }}"
+    remote_src: true
     owner: root
     group: root
     mode: "0755"

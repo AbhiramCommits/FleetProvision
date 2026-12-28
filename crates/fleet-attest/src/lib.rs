@@ -5,10 +5,12 @@
 //! boot-integrity policy. It is independent of the network layer so policy
 //! behaviour can be tested against committed fixtures.
 
+pub mod device;
 pub mod fixtures;
 pub mod policy;
 pub mod quote;
 pub mod replay;
+pub mod tpm;
 pub mod types;
 
 pub use policy::{Policy, Verdict, Violation};
@@ -28,6 +30,8 @@ pub enum AttestError {
     QuoteSignature(String),
     #[error("AK certificate error: {0}")]
     AkCertificate(String),
+    #[error("TPM evidence error: {0}")]
+    Tpm(String),
     #[error("key error: {0}")]
     Key(String),
     #[error("certificate error: {0}")]

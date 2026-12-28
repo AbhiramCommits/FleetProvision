@@ -1,0 +1,101 @@
+name: virtual rack
+
+# Builds the Ubuntu image and boots a libvirt rack with Secure Boot and
+# virtual TPMs, on a GitHub runner with KVM.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/virtual-rack]
+
+concurrency:
+  group: rack-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: image
+        with:
+          path: packer/ubuntu/out
+          key: ubuntu-image-${{ hashFiles('packer/ubuntu/**', 'ansible/**', 'provisioning/cloud-init/user-data', 'provisioning/systemd/**', 'crates/fleet-attest/**', 'crates/fleetd/src/agent.rs', 'crates/fleetd/src/bin/**') }}
+      - name: Install QEMU and Packer
+        if: steps.image.outputs.cache-hit != 'true'
+        run: |
+          sudo chmod 666 /dev/kvm
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf sshpass >/dev/null
+          df -h / | tail -1
+          packer version
+      - name: Build fleet-agent
+        if: steps.image.outputs.cache-hit != 'true'
+        run: cargo build --release --locked -p fleetd --bin fleet-agent
+      - name: Build the image
+        if: steps.image.outputs.cache-hit != 'true'
+        working-directory: packer/ubuntu
+        run: |
+          packer init .
+          start=$SECONDS
+          packer build -color=false -var serial_log=/tmp/serial.log .
+          echo "{\"build_seconds\": $((SECONDS - start)), \"image_bytes\": $(stat -c %s out/ubuntu-2404.qcow2)}" > out/build.json
+          cat out/build.json; ls -la out
+      - name: Console of the installer
+        if: failure()
+        run: tail -c 6000 /tmp/serial.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: image-build
+          path: |
+            packer/ubuntu/out/*.json
+            packer/ubuntu/out/*.sha256
+            /tmp/serial.log
+
+  rack:
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - name: Install libvirt and the boot servers
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf libvirt-daemon-system libvirt-clients \
+            swtpm swtpm-tools dnsmasq-base nginx-light moreutils xsltproc >/dev/null
+          sudo systemctl stop nginx
+          sudo systemctl start libvirtd
+          mkdir /tmp/ipxe && cd /tmp/ipxe
+          curl -fsSLO https://github.com/ipxe/ipxe/releases/download/v2.0.0/ipxeboot.tar.gz
+          echo "01a526d4cc791fc30362259c609d6c506cc64a7bdff51b9a5eb788354e17eee1  ipxeboot.tar.gz" | sha256sum -c
+          tar xzf ipxeboot.tar.gz
+      - uses: actions/cache/restore@v4
+        with:
+          path: packer/ubuntu/out
+          key: ubuntu-image-${{ hashFiles('packer/ubuntu/**', 'ansible/**', 'provisioning/cloud-init/user-data', 'provisioning/systemd/**', 'crates/fleet-attest/**', 'crates/fleetd/src/agent.rs', 'crates/fleetd/src/bin/**') }}
+          fail-on-cache-miss: true
+      - name: Build
+        run: cargo build --release --locked
+      - name: Run the rack
+        run: sudo env "PATH=$PATH" IPXE=/tmp/ipxe/ipxeboot/x86_64-sb scripts/rack.sh
+      - name: Collect the logs
+        if: always()
+        run: |
+          mkdir -p /tmp/rack
+          sudo cp -r /srv/rack/logs /srv/rack/policy.yaml /srv/rack/state/audit.jsonl /srv/rack/state/attestations /srv/rack/sim-1 /srv/rack/sim-3 /tmp/rack/ || true
+          sudo sh -c 'cp /var/lib/libvirt/images/fleet/*.console /tmp/rack/' || true
+          sudo chown -R "$USER" /tmp/rack
+          for f in /tmp/rack/*.console; do echo "== $f"; tail -c 2500 "$f"; done || true
+          tail -20 /tmp/rack/logs/*.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rack
+          path: /tmp/rack

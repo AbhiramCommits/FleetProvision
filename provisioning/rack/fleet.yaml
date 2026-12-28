@@ -1,0 +1,12 @@
+# Inventory of the libvirt rack in terraform/envs/onprem.
+site: dc1
+api: https://fleetd.fleet.internal:8443
+enroll_url: https://fleetd.fleet.internal:8444
+tftp_server: 192.168.50.2
+http_server: http://192.168.50.2:8080
+https_server: https://provision.fleet.internal:8445
+token_url: https://provision.fleet.internal:8445/tokens
+nodes:
+  - { id: rack-a-node-1, mac: "52:54:00:5f:6c:01", distro: ubuntu, vlan: 100, role: worker }
+  - { id: rack-a-node-2, mac: "52:54:00:5f:6c:02", distro: ubuntu, vlan: 100, role: worker }
+  - { id: rack-a-node-3, mac: "52:54:00:5f:6c:03", distro: ubuntu, vlan: 100, role: worker }
